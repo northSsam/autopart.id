@@ -52,3 +52,5 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
   console.log(`Server AutoPart ID berjalan di http://localhost:${PORT}`);
 });
+
+export default app;
