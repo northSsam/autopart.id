@@ -32,7 +32,7 @@ router.get('/summary', verifyToken, isAdmin, async (req, res) => {
 router.get('/', verifyToken, async (req, res) => {
   try {
     let sql = `
-      SELECT o.*, o.order_number AS order_code, u.name AS customer_name, u.phone AS customer_phone
+      SELECT o.*, u.name AS customer_name, u.phone AS customer_phone
       FROM orders o
       JOIN users u ON o.user_id = u.id
     `;
@@ -47,6 +47,7 @@ router.get('/', verifyToken, async (req, res) => {
     const [orders] = await db.query(sql, params);
 
     for (const order of orders) {
+      order.order_code = order.order_code || order.order_number || `AP-${order.id}`;
       const [items] = await db.query(
         `SELECT oi.id, oi.product_id, oi.quantity, oi.price, p.name AS product_name, p.motor_model, p.image_url
          FROM order_items oi
@@ -134,8 +135,17 @@ router.post('/', verifyToken, async (req, res) => {
     const [orderCols] = await connection.query('SHOW COLUMNS FROM orders');
     const colNames = orderCols.map((c) => c.Field);
 
-    const insertFields = ['order_number', 'user_id', 'shipping_address', 'payment_method', 'total_amount', 'status'];
-    const insertValues = [orderNumber, req.user.id, shipping_address, payment_method || 'BCA Virtual Account', totalAmount, 'baru'];
+    const insertFields = ['user_id', 'shipping_address', 'payment_method', 'total_amount', 'status'];
+    const insertValues = [req.user.id, shipping_address, payment_method || 'BCA Virtual Account', totalAmount, 'baru'];
+
+    if (colNames.includes('order_number')) {
+      insertFields.push('order_number');
+      insertValues.push(orderNumber);
+    }
+    if (colNames.includes('order_code')) {
+      insertFields.push('order_code');
+      insertValues.push(orderNumber);
+    }
 
     if (colNames.includes('recipient_name')) {
       insertFields.push('recipient_name');
