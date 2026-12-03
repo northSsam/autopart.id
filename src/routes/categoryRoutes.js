@@ -1,7 +1,7 @@
-const express = require('express');
-const db = require('../config/db');
-const verifyToken = require('../middleware/authMiddleware');
-const { isAdmin } = require('../middleware/roleMiddleware');
+import express from 'express';
+import db from '../config/db.js';
+import { verifyToken } from '../middleware/authMiddleware.js';
+import { isAdmin } from '../middleware/roleMiddleware.js';
 
 const router = express.Router();
 
@@ -98,4 +98,4 @@ router.delete('/:id', verifyToken, isAdmin, async (req, res) => {
   }
 });
 
-module.exports = router;
+export default router;

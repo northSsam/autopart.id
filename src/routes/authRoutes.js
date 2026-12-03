@@ -1,11 +1,10 @@
-const express = require('express');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const fs = require('fs');
-const path = require('path');
-const db = require('../config/db');
-const verifyToken = require('../middleware/authMiddleware');
-const { uploadAvatar } = require('../middleware/uploadMiddleware');
+import express from 'express';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import db from '../config/db.js';
+import { verifyToken } from '../middleware/authMiddleware.js';
+import { uploadAvatar } from '../middleware/uploadMiddleware.js';
+import { uploadToCloudinary, deleteFromCloudinary } from '../config/cloudinary.js';
 
 const router = express.Router();
 
@@ -143,7 +142,7 @@ router.get('/profile', verifyToken, async (req, res) => {
   }
 });
 
-// PUT /api/auth/profile (Update Data & Upload Foto Profil dari Kamera/Galeri)
+// PUT /api/auth/profile (Update Data & Upload Foto Profil ke Cloudinary)
 router.put('/profile', verifyToken, uploadAvatar.single('avatar'), async (req, res) => {
   try {
     const { name, phone, address } = req.body;
@@ -161,10 +160,10 @@ router.put('/profile', verifyToken, uploadAvatar.single('avatar'), async (req, r
     let avatarUrl = currentUser.avatar_url;
     if (req.file) {
       if (currentUser.avatar_url) {
-        const oldPath = path.join(__dirname, '..', currentUser.avatar_url);
-        if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+        await deleteFromCloudinary(currentUser.avatar_url);
       }
-      avatarUrl = `/uploads/avatars/${req.file.filename}`;
+      const uploaded = await uploadToCloudinary(req.file.buffer, 'avatars', 'avatar');
+      avatarUrl = uploaded.secure_url;
     }
 
     await db.query(
@@ -187,4 +186,4 @@ router.put('/profile', verifyToken, uploadAvatar.single('avatar'), async (req, r
   }
 });
 
-module.exports = router;
+export default router;

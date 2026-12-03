@@ -1,10 +1,9 @@
-const express = require('express');
-const fs = require('fs');
-const path = require('path');
-const db = require('../config/db');
-const verifyToken = require('../middleware/authMiddleware');
-const { isAdmin } = require('../middleware/roleMiddleware');
-const { uploadProduct } = require('../middleware/uploadMiddleware');
+import express from 'express';
+import db from '../config/db.js';
+import { verifyToken } from '../middleware/authMiddleware.js';
+import { isAdmin } from '../middleware/roleMiddleware.js';
+import { uploadProduct } from '../middleware/uploadMiddleware.js';
+import { uploadToCloudinary, deleteFromCloudinary } from '../config/cloudinary.js';
 
 const router = express.Router();
 
@@ -71,7 +70,7 @@ router.get('/:id', verifyToken, async (req, res) => {
   }
 });
 
-// POST /api/products (Admin Only + Upload Foto dari Kamera/Galeri)
+// POST /api/products (Admin Only + Upload Foto ke Cloudinary)
 router.post('/', verifyToken, isAdmin, uploadProduct.single('image'), async (req, res) => {
   try {
     const { category_id, sku, name, motor_model, price, stock, description, is_active } = req.body;
@@ -83,7 +82,12 @@ router.post('/', verifyToken, isAdmin, uploadProduct.single('image'), async (req
       });
     }
 
-    const imageUrl = req.file ? `/uploads/products/${req.file.filename}` : null;
+    let imageUrl = null;
+    if (req.file) {
+      const uploaded = await uploadToCloudinary(req.file.buffer, 'products', 'product');
+      imageUrl = uploaded.secure_url;
+    }
+
     const activeStatus = is_active === '0' || is_active === 'false' ? 0 : 1;
 
     const [result] = await db.query(
@@ -123,7 +127,7 @@ router.post('/', verifyToken, isAdmin, uploadProduct.single('image'), async (req
   }
 });
 
-// PUT /api/products/:id (Admin Only + Opsional Ganti Foto)
+// PUT /api/products/:id (Admin Only + Opsional Ganti Foto ke Cloudinary)
 router.put('/:id', verifyToken, isAdmin, uploadProduct.single('image'), async (req, res) => {
   try {
     const [existing] = await db.query('SELECT * FROM products WHERE id = ?', [req.params.id]);
@@ -137,10 +141,10 @@ router.put('/:id', verifyToken, isAdmin, uploadProduct.single('image'), async (r
     let imageUrl = oldProduct.image_url;
     if (req.file) {
       if (oldProduct.image_url) {
-        const oldFilePath = path.join(__dirname, '..', oldProduct.image_url);
-        if (fs.existsSync(oldFilePath)) fs.unlinkSync(oldFilePath);
+        await deleteFromCloudinary(oldProduct.image_url);
       }
-      imageUrl = `/uploads/products/${req.file.filename}`;
+      const uploaded = await uploadToCloudinary(req.file.buffer, 'products', 'product');
+      imageUrl = uploaded.secure_url;
     }
 
     const activeStatus =
@@ -191,8 +195,7 @@ router.delete('/:id', verifyToken, isAdmin, async (req, res) => {
     await db.query('DELETE FROM products WHERE id = ?', [req.params.id]);
 
     if (product.image_url) {
-      const filePath = path.join(__dirname, '..', product.image_url);
-      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      await deleteFromCloudinary(product.image_url);
     }
 
     return res.status(200).json({
@@ -210,4 +213,4 @@ router.delete('/:id', verifyToken, isAdmin, async (req, res) => {
   }
 });
 
-module.exports = router;
+export default router;

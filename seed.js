@@ -1,5 +1,6 @@
-const bcrypt = require('bcryptjs');
-const db = require('./config/db');
+import bcrypt from 'bcrypt';
+import db from './src/config/db.js';
+
 
 async function seedUsers() {
   try {

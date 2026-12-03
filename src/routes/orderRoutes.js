@@ -1,7 +1,7 @@
-const express = require('express');
-const db = require('../config/db');
-const verifyToken = require('../middleware/authMiddleware');
-const { isAdmin } = require('../middleware/roleMiddleware');
+import express from 'express';
+import db from '../config/db.js';
+import { verifyToken } from '../middleware/authMiddleware.js';
+import { isAdmin } from '../middleware/roleMiddleware.js';
 
 const router = express.Router();
 
@@ -48,7 +48,7 @@ router.get('/', verifyToken, async (req, res) => {
 
     for (const order of orders) {
       const [items] = await db.query(
-        `SELECT oi.id, oi.product_id, oi.quantity, oi.price, p.name AS product_name, '' AS motor_model, '' AS image_url
+        `SELECT oi.id, oi.product_id, oi.quantity, oi.price, p.name AS product_name, p.motor_model, p.image_url
          FROM order_items oi
          JOIN products p ON oi.product_id = p.id
          WHERE oi.order_id = ?`,
@@ -223,4 +223,4 @@ router.patch('/:id/status', verifyToken, isAdmin, async (req, res) => {
   }
 });
 
-module.exports = router;
+export default router;
