@@ -9,9 +9,11 @@ const pool = mysql.createPool({
   database: process.env.DB_NAME,
   port: process.env.DB_PORT || 3306,
   decimalNumbers: true,
-  ssl: { rejectUnauthorized: false }, // Wajib untuk koneksi ke Aiven
+  ssl: { rejectUnauthorized: false },
   waitForConnections: true,
-  connectionLimit: 10,
+  connectionLimit: 3,
+  enableKeepAlive: true,
+  keepAliveInitialDelay: 0,
 });
 
 export default pool;
