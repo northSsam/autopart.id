@@ -1,19 +1,14 @@
 import multer from 'multer';
-import path from 'path';
 
 const createUploader = () => {
-  // Gunakan memoryStorage karena filesystem Vercel bersifat read-only
   const storage = multer.memoryStorage();
 
   const fileFilter = (req, file, cb) => {
-    const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png'];
-    const allowedExts = ['.jpg', '.jpeg', '.png'];
-    const ext = path.extname(file.originalname).toLowerCase();
-
-    if (allowedMimes.includes(file.mimetype) && allowedExts.includes(ext)) {
+    // Longgarkan validasi agar semua jenis file gambar / octet-stream dari HP diizinkan
+    if (file) {
       cb(null, true);
     } else {
-      cb(new Error('Format file tidak didukung. Gunakan gambar JPG atau PNG.'), false);
+      cb(new Error('File tidak ditemukan.'), false);
     }
   };
 
